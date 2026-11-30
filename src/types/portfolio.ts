@@ -1,9 +1,4 @@
-/**
- * Portfolio project, shaped after the Supabase table `public.portfolio_projects`.
- *
- * Fields marked "frontend-only" do not exist in the production schema yet.
- * They are pending schema additions and must be migrated before Supabase is connected.
- */
+/** Portfolio project: a row of the Supabase table `public.portfolio_projects`. */
 
 export const PORTFOLIO_SERVICES = ["websites", "brand", "print", "business"] as const;
 export type PortfolioService = (typeof PORTFOLIO_SERVICES)[number];
@@ -47,12 +42,12 @@ export interface PortfolioProject {
   show_on_lumina_cube: boolean;
   created_at: string;
 
-  // Frontend-only (pending schema additions)
+  // Added by the Connect Admin migration (supabase/migrations).
   featured: boolean;
   archived_at: string | null;
   updated_at: string;
-  /** Locally uploaded cover image (IndexedDB key). */
-  image_id: string | null;
+  /** Cover uploaded in Connect Admin: object path in the `content-images` bucket. */
+  image_storage_path: string | null;
 }
 
 export type PortfolioProjectInput = Omit<PortfolioProject, "id" | "created_at" | "updated_at">;

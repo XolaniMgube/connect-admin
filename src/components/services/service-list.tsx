@@ -8,6 +8,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CollectionStatus } from "@/components/shared/collection-status";
 import { ListSkeleton } from "@/components/shared/list-skeleton";
 import {
   FilterSelect,
@@ -116,7 +117,7 @@ export function ServiceList() {
       />
 
       {services === null ? (
-        <ListSkeleton rows={4} />
+        <CollectionStatus repository={serviceRepository} skeleton={<ListSkeleton rows={4} />} />
       ) : services.length === 0 ? (
         <EmptyState icon={Tags} title="No services yet" action={newButton} />
       ) : visible.length === 0 ? (
@@ -174,7 +175,6 @@ function ServiceRow({ service }: { service: Service }) {
             ) : (
               !service.is_active && <StatusBadge tone="draft">Inactive</StatusBadge>
             )}
-            {service.is_sample && <StatusBadge tone="sample">Sample</StatusBadge>}
           </div>
           <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{service.short_description}</p>
           <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
@@ -225,7 +225,6 @@ function WebsiteSwitch({ service }: { service: Service }) {
               void runAction(
                 () => serviceRepository.update(service.id, { show_on_website: checked }),
                 checked ? `${service.name} is on the website` : `${service.name} is hidden`,
-                checked && service.is_sample ? "This is a sample entry with placeholder content." : undefined,
               )
             }
           />

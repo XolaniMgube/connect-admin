@@ -14,7 +14,7 @@ export type ProjectPreviewData = Pick<
   | "label"
   | "gradient_from"
   | "gradient_to"
-  | "image_id"
+  | "image_storage_path"
   | "image_alt"
   | "project_year"
   | "blurb"
@@ -69,7 +69,7 @@ function PreviewBody({ project, imageUrl }: { project: ProjectPreviewData; image
             <img src={imageUrl} alt={project.image_alt} className="aspect-[16/10] w-full object-cover" />
           ) : (
             <ProjectCover
-              imageId={project.image_id}
+              imageId={project.image_storage_path}
               imageAlt={project.image_alt}
               label={project.label}
               name={project.name}

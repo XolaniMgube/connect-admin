@@ -1,13 +1,12 @@
 import { cn } from "@/lib/utils";
 
-type Tone = "live" | "draft" | "muted" | "archived" | "sample";
+type Tone = "live" | "draft" | "muted" | "archived";
 
 const TONES: Record<Tone, string> = {
   live: "bg-[#E4F5D0] text-[#1D5233] border-[#C4E3A4]",
   draft: "bg-muted text-muted-foreground border-border",
   muted: "bg-card text-muted-foreground border-border",
   archived: "bg-[#F6EFE3] text-[#7A5418] border-[#EADBC0]",
-  sample: "bg-card text-muted-foreground border-dashed border-input",
 };
 
 const DOTS: Partial<Record<Tone, string>> = {

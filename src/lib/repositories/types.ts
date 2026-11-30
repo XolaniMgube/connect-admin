@@ -2,10 +2,8 @@ import type { BaseRecord } from "@/types/common";
 
 /**
  * Data-access contract used by page components.
- *
- * V1 ships a browser-local implementation (`LocalCollection`). A Supabase
- * implementation can replace it later without changing page components,
- * as long as it honours the same methods and change notifications.
+ * Implemented by `SupabaseCollection`; swap the implementation without
+ * changing page components, as long as it honours these methods.
  */
 export interface Repository<T extends BaseRecord, TInput> {
   list(): Promise<T[]>;

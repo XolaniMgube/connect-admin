@@ -1,13 +1,13 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { LocalCollection } from "@/lib/storage/local-collection";
+import type { CollectionState, SupabaseCollection } from "@/lib/repositories/supabase-collection";
 import type { BaseRecord } from "@/types/common";
 
-/** Live list of records. `items` is null until loaded in the browser. */
-export function useCollection<T extends BaseRecord, TInput extends object>(
-  repository: LocalCollection<T, TInput>,
-): T[] | null {
+/** Live collection state: `items` is null while loading or after an error. */
+export function useCollectionState<T extends BaseRecord, TInput extends object>(
+  repository: SupabaseCollection<T, TInput>,
+): CollectionState<T> {
   return useSyncExternalStore(
     repository.subscribe,
     repository.getSnapshot,
@@ -15,15 +15,9 @@ export function useCollection<T extends BaseRecord, TInput extends object>(
   );
 }
 
-/**
- * One record by id.
- * `undefined` while loading, `null` if it does not exist.
- */
-export function useRecord<T extends BaseRecord, TInput extends object>(
-  repository: LocalCollection<T, TInput>,
-  id: string,
-): T | null | undefined {
-  const items = useCollection(repository);
-  if (items === null) return undefined;
-  return items.find((item) => item.id === id) ?? null;
+/** Live list of records. Null until loaded. */
+export function useCollection<T extends BaseRecord, TInput extends object>(
+  repository: SupabaseCollection<T, TInput>,
+): T[] | null {
+  return useCollectionState(repository).items;
 }

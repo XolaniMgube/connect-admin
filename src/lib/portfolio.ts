@@ -38,7 +38,7 @@ export async function duplicateProject(
   project: PortfolioProject,
   all: PortfolioProject[],
 ): Promise<PortfolioProject> {
-  const imageId = project.image_id ? await imageStore.duplicate(project.image_id).catch(() => null) : null;
+  const imageId = project.image_storage_path ? await imageStore.duplicate(project.image_storage_path).catch(() => null) : null;
   return portfolioRepository.create({
     ...toInput(project),
     name: `${project.name} (copy)`,
@@ -49,7 +49,7 @@ export async function duplicateProject(
     featured: false,
     archived_at: null,
     sort_order: nextSortOrder(all),
-    image_id: imageId,
+    image_storage_path: imageId,
     scope: [...project.scope],
     also_delivered: project.also_delivered.map((item) => ({ ...item })),
   });
@@ -57,5 +57,5 @@ export async function duplicateProject(
 
 export async function deleteProject(project: PortfolioProject): Promise<void> {
   await portfolioRepository.remove(project.id);
-  if (project.image_id) await imageStore.remove(project.image_id).catch(() => undefined);
+  if (project.image_storage_path) await imageStore.remove(project.image_storage_path).catch(() => undefined);
 }

@@ -9,9 +9,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { BrandWordmark } from "./brand";
 import { Breadcrumbs } from "./breadcrumbs";
-import { LocalDataMenu } from "./local-data-menu";
 import { GuardedLink, NavigationGuardProvider } from "./navigation-guard";
 import { APP_VERSION, NAV_ITEMS } from "./nav-items";
+import { UserMenu } from "./user-menu";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -68,7 +68,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Breadcrumbs />
             </Suspense>
             <div className="ml-auto">
-              <LocalDataMenu />
+              <UserMenu />
             </div>
           </header>
           <main className="flex-1 px-4 pt-6 pb-16 sm:px-6 lg:px-8 lg:pt-8">

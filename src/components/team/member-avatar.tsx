@@ -15,7 +15,7 @@ export function MemberAvatar({
   alt?: string;
   className?: string;
 }) {
-  const url = useImageUrl(photoId);
+  const { url, onError } = useImageUrl(photoId);
   return (
     <span
       className={cn(
@@ -25,7 +25,7 @@ export function MemberAvatar({
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={alt} className="absolute inset-0 size-full object-cover" />
+        <img src={url} alt={alt} onError={onError} className="absolute inset-0 size-full object-cover" />
       ) : (
         <span aria-hidden>{initials(name) || "?"}</span>
       )}

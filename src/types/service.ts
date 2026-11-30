@@ -39,7 +39,7 @@ export interface Service {
   short_description: string;
   description: string;
   features: string[];
-  image_id: string | null;
+  image_storage_path: string | null;
   image_alt: string;
   pricing_model: PricingModel;
   /** ZAR amount; required for fixed and starting_from. */
@@ -51,8 +51,6 @@ export interface Service {
   sort_order: number;
   is_active: boolean;
   show_on_website: boolean;
-  /** Seeded placeholder entry. Prices are not real AfriConnect prices. */
-  is_sample: boolean;
   archived_at: string | null;
   created_at: string;
   updated_at: string;

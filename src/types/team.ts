@@ -22,14 +22,12 @@ export interface TeamMember {
   department: string;
   short_bio: string;
   bio: string;
-  photo_id: string | null;
+  photo_storage_path: string | null;
   photo_alt: string;
   links: SocialLinks;
   sort_order: number;
   is_active: boolean;
   show_on_website: boolean;
-  /** Seeded placeholder profile, not a real person. */
-  is_sample: boolean;
   archived_at: string | null;
   created_at: string;
   updated_at: string;

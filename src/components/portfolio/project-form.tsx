@@ -86,7 +86,7 @@ interface ProjectFormProps {
 export function ProjectForm({ project, all }: ProjectFormProps) {
   const router = useRouter();
   const { confirmLeave, setDirty } = useNavigationGuard();
-  const image = useImageDraft(project?.image_id ?? null);
+  const image = useImageDraft(project?.image_storage_path ?? null, "portfolio");
   const [slugEdited, setSlugEdited] = useState(Boolean(project));
   const [previewOpen, setPreviewOpen] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -131,18 +131,19 @@ export function ProjectForm({ project, all }: ProjectFormProps) {
         project_url: values.project_url || null,
         image_path: values.image_path || null,
         scope: cleanList(values.scope),
-        image_id: imageId,
+        image_storage_path: imageId,
         archived_at: project?.archived_at ?? null,
       };
       if (project) await portfolioRepository.update(project.id, input);
       else await portfolioRepository.create(input);
-      await releaseReplacedImage(project?.image_id ?? null, imageId);
+      await releaseReplacedImage(project?.image_storage_path ?? null, imageId);
 
       toast.success(project ? "Changes saved" : "Project created");
       setSaved(true);
       setDirty(false);
       router.push("/portfolio");
     } catch (error) {
+      await image.rollback();
       toast.error(error instanceof Error ? error.message : "Could not save the project.");
     }
   };
@@ -485,7 +486,7 @@ export function ProjectForm({ project, all }: ProjectFormProps) {
                 ...getValues(),
                 label: getValues("label") || getValues("name").toUpperCase(),
                 project_url: getValues("project_url") || null,
-                image_id: image.draft.kind === "stored" ? image.draft.id : null,
+                image_storage_path: image.draft.kind === "stored" ? image.draft.id : null,
                 archived_at: project?.archived_at ?? null,
               }
             : null

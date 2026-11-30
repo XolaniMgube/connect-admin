@@ -76,7 +76,7 @@ function defaults(service: Service | null, all: Service[]): ServiceFormValues {
 export function ServiceForm({ service, all }: { service: Service | null; all: Service[] }) {
   const router = useRouter();
   const { confirmLeave, setDirty } = useNavigationGuard();
-  const image = useImageDraft(service?.image_id ?? null);
+  const image = useImageDraft(service?.image_storage_path ?? null, "services");
   const [slugEdited, setSlugEdited] = useState(Boolean(service));
   const [saved, setSaved] = useState(false);
 
@@ -122,18 +122,18 @@ export function ServiceForm({ service, all }: { service: Service | null; all: Se
           price: parseAmount(pkg.price),
         })),
         currency: "ZAR",
-        image_id: imageId,
-        is_sample: false,
+        image_storage_path: imageId,
         archived_at: service?.archived_at ?? null,
       };
       if (service) await serviceRepository.update(service.id, input);
       else await serviceRepository.create(input);
-      await releaseReplacedImage(service?.image_id ?? null, imageId);
+      await releaseReplacedImage(service?.image_storage_path ?? null, imageId);
       toast.success(service ? "Changes saved" : "Service created");
       setSaved(true);
       setDirty(false);
       router.push("/services");
     } catch (error) {
+      await image.rollback();
       toast.error(error instanceof Error ? error.message : "Could not save the service.");
     }
   };
@@ -154,8 +154,6 @@ export function ServiceForm({ service, all }: { service: Service | null; all: Se
         badge={
           archived ? (
             <StatusBadge tone="archived">Archived</StatusBadge>
-          ) : service?.is_sample ? (
-            <StatusBadge tone="sample">Sample</StatusBadge>
           ) : undefined
         }
         onCancel={() => confirmLeave(() => router.push("/services"))}

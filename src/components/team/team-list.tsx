@@ -8,6 +8,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CollectionStatus } from "@/components/shared/collection-status";
 import { ListSkeleton } from "@/components/shared/list-skeleton";
 import {
   FilterSelect,
@@ -134,7 +135,7 @@ export function TeamList() {
       />
 
       {members === null ? (
-        <ListSkeleton />
+        <CollectionStatus repository={teamRepository} skeleton={<ListSkeleton />} />
       ) : members.length === 0 ? (
         <EmptyState icon={Users} title="No team members yet" action={newButton} />
       ) : visible.length === 0 ? (
@@ -169,7 +170,6 @@ function MemberBadges({ member, showActive = false }: { member: TeamMember; show
       ) : (
         <StatusBadge tone="draft">Inactive</StatusBadge>
       )}
-      {member.is_sample && <StatusBadge tone="sample">Sample</StatusBadge>}
     </>
   );
 }
@@ -273,7 +273,7 @@ function MemberGrid({ members }: { members: TeamMember[] }) {
         >
           <div className="flex items-start gap-4">
             <MemberAvatar
-              photoId={member.photo_id}
+              photoId={member.photo_storage_path}
               name={member.full_name}
               alt={member.photo_alt}
               className={cn("size-14 text-base", (member.archived_at || !member.is_active) && "opacity-60")}
@@ -281,7 +281,7 @@ function MemberGrid({ members }: { members: TeamMember[] }) {
             <div className="min-w-0 flex-1 pt-1">
               <MemberName member={member} />
               <p className="truncate text-sm text-muted-foreground">{member.job_title}</p>
-              {(member.archived_at || !member.is_active || member.is_sample) && (
+              {(member.archived_at || !member.is_active) && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <MemberBadges member={member} />
                 </div>
@@ -330,7 +330,7 @@ function MemberTable({ members }: { members: TeamMember[] }) {
             <tr key={member.id} className="transition-colors hover:bg-muted/30">
               <td className="py-2.5 pr-3 pl-4">
                 <div className="relative flex min-w-0 items-center gap-3">
-                  <MemberAvatar photoId={member.photo_id} name={member.full_name} alt={member.photo_alt} className="size-9 text-xs" />
+                  <MemberAvatar photoId={member.photo_storage_path} name={member.full_name} alt={member.photo_alt} className="size-9 text-xs" />
                   <div className="min-w-0">
                     <MemberName member={member} />
                     <p className="truncate text-xs text-muted-foreground">

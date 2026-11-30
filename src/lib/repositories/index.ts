@@ -1,39 +1,50 @@
-import { LocalCollection } from "@/lib/storage/local-collection";
-import { imageStore } from "@/lib/storage/image-store";
-import { portfolioSeed, serviceSeed, teamSeed } from "@/data/seed";
+import { SupabaseCollection } from "@/lib/repositories/supabase-collection";
 import type { PortfolioProject, PortfolioProjectInput } from "@/types/portfolio";
-import type { TeamMember, TeamMemberInput } from "@/types/team";
+import { SOCIAL_PLATFORMS, type SocialLinks, type TeamMember, type TeamMemberInput } from "@/types/team";
 import type { Service, ServiceInput } from "@/types/service";
 
-/**
- * Browser-local repositories (V1). Swap these for Supabase-backed
- * implementations of `Repository` in Phase 2.
- */
-export const portfolioRepository = new LocalCollection<PortfolioProject, PortfolioProjectInput>({
-  key: "connect-admin:portfolio",
-  version: 1,
-  seed: portfolioSeed,
-  idPrefix: "prj",
+export const portfolioRepository = new SupabaseCollection<PortfolioProject, PortfolioProjectInput>({
+  table: "portfolio_projects",
+  fromRow: (row) => {
+    const project = row as unknown as PortfolioProject;
+    return {
+      ...project,
+      image_alt: project.image_alt ?? "",
+      scope: project.scope ?? [],
+      also_delivered: project.also_delivered ?? [],
+    };
+  },
 });
 
-export const teamRepository = new LocalCollection<TeamMember, TeamMemberInput>({
-  key: "connect-admin:team",
-  version: 1,
-  seed: teamSeed,
-  idPrefix: "tm",
+export const teamRepository = new SupabaseCollection<TeamMember, TeamMemberInput>({
+  table: "team_members",
+  fromRow: (row) => {
+    const member = row as unknown as TeamMember;
+    const stored = (member.links ?? {}) as Partial<SocialLinks>;
+    const links = Object.fromEntries(
+      SOCIAL_PLATFORMS.map((platform) => [platform, stored[platform] ?? ""]),
+    ) as SocialLinks;
+    return { ...member, links };
+  },
 });
 
-export const serviceRepository = new LocalCollection<Service, ServiceInput>({
-  key: "connect-admin:services",
-  version: 1,
-  seed: serviceSeed,
-  idPrefix: "svc",
+export const serviceRepository = new SupabaseCollection<Service, ServiceInput>({
+  table: "services",
+  fromRow: (row) => {
+    const service = row as unknown as Service;
+    return {
+      ...service,
+      // numeric columns can arrive as strings.
+      price: service.price === null ? null : Number(service.price),
+      features: service.features ?? [],
+      packages: service.packages ?? [],
+    };
+  },
 });
 
-/** Restore every module to its seed data and clear local images. */
-export async function resetLocalData(): Promise<void> {
-  portfolioRepository.reset();
-  teamRepository.reset();
-  serviceRepository.reset();
-  await imageStore.clear();
+/** Forget cached content, e.g. after signing out. */
+export function clearCachedContent(): void {
+  portfolioRepository.clear();
+  teamRepository.clear();
+  serviceRepository.clear();
 }

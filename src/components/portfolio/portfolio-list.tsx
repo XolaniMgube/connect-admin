@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { EmptyState } from "@/components/shared/empty-state";
+import { CollectionStatus } from "@/components/shared/collection-status";
 import { ListSkeleton } from "@/components/shared/list-skeleton";
 import {
   FilterSelect,
@@ -149,7 +150,7 @@ export function PortfolioList() {
       />
 
       {projects === null ? (
-        <ListSkeleton />
+        <CollectionStatus repository={portfolioRepository} skeleton={<ListSkeleton />} />
       ) : projects.length === 0 ? (
         <EmptyState icon={FolderKanban} title="No projects yet" action={newButton} />
       ) : visible.length === 0 ? (
@@ -246,7 +247,7 @@ function ProjectTable({ projects, all }: { projects: PortfolioProject[]; all: Po
               <td className="py-2.5 pr-3 pl-4">
                 <div className="relative flex min-w-0 items-center gap-3">
                   <ProjectCover
-                    imageId={project.image_id}
+                    imageId={project.image_storage_path}
                     label={project.label}
                     name={project.name}
                     gradientFrom={project.gradient_from}
@@ -282,7 +283,7 @@ function ProjectTable({ projects, all }: { projects: PortfolioProject[]; all: Po
         {projects.map((project) => (
           <li key={project.id} className="relative flex items-center gap-3 px-4 py-3">
             <ProjectCover
-              imageId={project.image_id}
+              imageId={project.image_storage_path}
               label={project.label}
               name={project.name}
               gradientFrom={project.gradient_from}
@@ -316,7 +317,7 @@ function ProjectGrid({ projects, all }: { projects: PortfolioProject[]; all: Por
           className="group relative flex flex-col overflow-hidden rounded-2xl border bg-card transition-shadow hover:shadow-[0_6px_24px_-12px_rgb(18_60_42/0.25)]"
         >
           <ProjectCover
-            imageId={project.image_id}
+            imageId={project.image_storage_path}
             imageAlt={project.image_alt}
             label={project.label}
             name={project.name}

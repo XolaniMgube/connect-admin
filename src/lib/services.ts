@@ -35,7 +35,7 @@ export function priceSummary(service: Pick<Service, "pricing_model" | "price" | 
 
 export async function deleteService(service: Service): Promise<void> {
   await serviceRepository.remove(service.id);
-  if (service.image_id) await imageStore.remove(service.image_id).catch(() => undefined);
+  if (service.image_storage_path) await imageStore.remove(service.image_storage_path).catch(() => undefined);
 }
 
 export async function archiveService(service: Service): Promise<void> {

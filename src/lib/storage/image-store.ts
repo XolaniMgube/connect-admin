@@ -1,58 +1,23 @@
-import { createId } from "@/lib/utils/id";
+import { supabase } from "@/lib/supabase/client";
+import { OFFLINE_MESSAGE, storageMessage } from "@/lib/supabase/errors";
 
 /**
- * Local image storage in IndexedDB. Demo only: images stay in this browser
- * and are not uploaded anywhere. Records store only the returned image id.
+ * Images in the public Supabase Storage bucket `content-images`.
+ * Records store the object path (e.g. `portfolio/<uuid>.webp`). Paths are
+ * never reused, so a replaced image never shows a stale cached copy.
  */
 
-const DB_NAME = "connect-admin";
-const STORE = "images";
-const DB_VERSION = 1;
+export const IMAGE_BUCKET = "content-images";
+export type ImageFolder = "portfolio" | "team" | "services";
 
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-interface StoredImage {
-  id: string;
-  blob: Blob;
-  name: string;
-  created_at: string;
-}
-
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-function openDb(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise;
-  dbPromise = new Promise((resolve, reject) => {
-    if (typeof indexedDB === "undefined") {
-      reject(new Error("This browser does not support local image storage."));
-      return;
-    }
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: "id" });
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
-      dbPromise = null;
-      reject(request.error ?? new Error("Could not open local image storage."));
-    };
-  });
-  return dbPromise;
-}
-
-function run<R>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<R>): Promise<R> {
-  return openDb().then(
-    (db) =>
-      new Promise<R>((resolve, reject) => {
-        const tx = db.transaction(STORE, mode);
-        const request = fn(tx.objectStore(STORE));
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error ?? new Error("Local image storage failed."));
-      }),
-  );
-}
+const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
 
 /** Returns an error message, or null if the file is acceptable. */
 export function validateImageFile(file: File): string | null {
@@ -65,29 +30,50 @@ export function validateImageFile(file: File): string | null {
   return null;
 }
 
+function newPath(folder: string, extension: string): string {
+  return `${folder}/${crypto.randomUUID()}.${extension}`;
+}
+
+function bucket() {
+  return supabase().storage.from(IMAGE_BUCKET);
+}
+
 export const imageStore = {
-  async put(blob: Blob, name = "image"): Promise<string> {
-    const id = createId("img");
-    const record: StoredImage = { id, blob, name, created_at: new Date().toISOString() };
-    await run("readwrite", (store) => store.put(record));
-    return id;
+  /** Uploads a file and returns its object path. */
+  async put(file: File, folder: ImageFolder): Promise<string> {
+    const message = validateImageFile(file);
+    if (message) throw new Error(message);
+    const path = newPath(folder, EXTENSIONS[file.type] ?? "img");
+    let result;
+    try {
+      result = await bucket().upload(path, file, {
+        contentType: file.type,
+        cacheControl: "31536000",
+        upsert: false,
+      });
+    } catch {
+      throw new Error(OFFLINE_MESSAGE);
+    }
+    if (result.error) throw new Error(storageMessage(result.error));
+    return path;
   },
 
-  async get(id: string): Promise<Blob | null> {
-    const record = (await run("readonly", (store) => store.get(id))) as StoredImage | undefined;
-    return record?.blob ?? null;
+  /** Public URL for an object path. */
+  url(path: string): string {
+    return bucket().getPublicUrl(path).data.publicUrl;
   },
 
-  async remove(id: string): Promise<void> {
-    await run("readwrite", (store) => store.delete(id));
+  async remove(path: string): Promise<void> {
+    const { error } = await bucket().remove([path]);
+    if (error) throw new Error(storageMessage(error));
   },
 
-  async duplicate(id: string): Promise<string | null> {
-    const blob = await this.get(id);
-    return blob ? this.put(blob) : null;
-  },
-
-  async clear(): Promise<void> {
-    await run("readwrite", (store) => store.clear());
+  /** Copies an object to a new path, e.g. when duplicating a record. */
+  async duplicate(path: string): Promise<string | null> {
+    const [folder] = path.split("/");
+    const extension = path.split(".").pop() ?? "img";
+    const target = newPath(folder || "portfolio", extension);
+    const { error } = await bucket().copy(path, target);
+    return error ? null : target;
   },
 };

@@ -51,7 +51,7 @@ export function MemberForm({ member, all }: { member: TeamMember | null; all: Te
   const router = useRouter();
   const departmentListId = useId();
   const { confirmLeave, setDirty } = useNavigationGuard();
-  const photo = useImageDraft(member?.photo_id ?? null);
+  const photo = useImageDraft(member?.photo_storage_path ?? null, "team");
   const [saved, setSaved] = useState(false);
 
   const {
@@ -80,19 +80,18 @@ export function MemberForm({ member, all }: { member: TeamMember | null; all: Te
       const photoId = await photo.persist();
       const input = {
         ...values,
-        photo_id: photoId,
-        // Once edited, a seeded sample profile is treated as real content.
-        is_sample: false,
+        photo_storage_path: photoId,
         archived_at: member?.archived_at ?? null,
       };
       if (member) await teamRepository.update(member.id, input);
       else await teamRepository.create(input);
-      await releaseReplacedImage(member?.photo_id ?? null, photoId);
+      await releaseReplacedImage(member?.photo_storage_path ?? null, photoId);
       toast.success(member ? "Changes saved" : "Team member added");
       setSaved(true);
       setDirty(false);
       router.push("/team");
     } catch (error) {
+      await photo.rollback();
       toast.error(error instanceof Error ? error.message : "Could not save the profile.");
     }
   };
@@ -104,8 +103,6 @@ export function MemberForm({ member, all }: { member: TeamMember | null; all: Te
         badge={
           archived ? (
             <StatusBadge tone="archived">Archived</StatusBadge>
-          ) : member?.is_sample ? (
-            <StatusBadge tone="sample">Sample</StatusBadge>
           ) : undefined
         }
         onCancel={() => confirmLeave(() => router.push("/team"))}

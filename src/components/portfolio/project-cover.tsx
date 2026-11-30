@@ -25,7 +25,7 @@ export function ProjectCover({
   size = "card",
   className,
 }: ProjectCoverProps) {
-  const url = useImageUrl(imageId);
+  const { url, onError } = useImageUrl(imageId);
 
   return (
     <div
@@ -34,7 +34,7 @@ export function ProjectCover({
     >
       {url ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={imageAlt} className="absolute inset-0 size-full object-cover" />
+        <img src={url} alt={imageAlt} onError={onError} className="absolute inset-0 size-full object-cover" />
       ) : (
         <GradientFallback label={label || name} size={size} gradientFrom={gradientFrom} gradientTo={gradientTo} />
       )}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useImageUrl } from "@/hooks/use-image-url";
-import { imageStore, validateImageFile } from "@/lib/storage/image-store";
+import { imageStore, validateImageFile, type ImageFolder } from "@/lib/storage/image-store";
 import { cn } from "@/lib/utils";
 
 export type ImageDraft =
@@ -19,9 +19,9 @@ function releaseUrl(ref: React.RefObject<string | null>) {
 
 /**
  * Holds an image selection until the form is saved, so cancelled edits
- * never write to local storage.
+ * never upload anything.
  */
-export function useImageDraft(initialId: string | null) {
+export function useImageDraft(initialId: string | null, folder: ImageFolder) {
   const [draft, setDraft] = useState<ImageDraft>(
     initialId ? { kind: "stored", id: initialId } : { kind: "none" },
   );
@@ -48,14 +48,26 @@ export function useImageDraft(initialId: string | null) {
     draft.kind === "new" ||
     (draft.kind === "none" ? initialId !== null : draft.id !== initialId);
 
-  /** Stores a new file if needed and returns the image id to save on the record. */
+  const uploadedRef = useRef<string | null>(null);
+
+  /** Uploads a new file if needed and returns the path to save on the record. */
   const persist = useCallback(async (): Promise<string | null> => {
-    if (draft.kind === "new") return imageStore.put(draft.file, draft.file.name);
+    if (draft.kind === "new") {
+      uploadedRef.current = await imageStore.put(draft.file, folder);
+      return uploadedRef.current;
+    }
     if (draft.kind === "stored") return draft.id;
     return null;
-  }, [draft]);
+  }, [draft, folder]);
 
-  return { draft, select, clear, dirty, persist };
+  /** Deletes the file uploaded by `persist` when the record then fails to save. */
+  const rollback = useCallback(async () => {
+    const path = uploadedRef.current;
+    uploadedRef.current = null;
+    if (path) await imageStore.remove(path).catch(() => undefined);
+  }, []);
+
+  return { draft, select, clear, dirty, persist, rollback };
 }
 
 /** Deletes the previous image after a record now points at a different one. */
@@ -79,8 +91,8 @@ export function ImageField({ draft, onSelect, onClear, fallback, aspect = "video
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
-  const storedUrl = useImageUrl(draft.kind === "stored" ? draft.id : null);
-  const previewUrl = draft.kind === "new" ? draft.url : storedUrl;
+  const stored = useImageUrl(draft.kind === "stored" ? draft.id : null);
+  const previewUrl = draft.kind === "new" ? draft.url : stored.url;
   const hasImage = draft.kind !== "none";
 
   const handleFile = (file: File | undefined) => {
@@ -110,11 +122,18 @@ export function ImageField({ draft, onSelect, onClear, fallback, aspect = "video
         )}
       >
         {previewUrl ? (
-          // Local object URL: next/image optimisation does not apply.
+          // Object or Storage URL: next/image optimisation is not configured for these.
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={previewUrl} alt="" className="absolute inset-0 size-full object-cover" />
+          <img
+            src={previewUrl}
+            alt=""
+            onError={draft.kind === "stored" ? stored.onError : undefined}
+            className="absolute inset-0 size-full object-cover"
+          />
         ) : hasImage ? (
-          <div className="absolute inset-0 animate-pulse bg-muted" />
+          <div className="absolute inset-0 grid place-items-center text-xs text-muted-foreground">
+            Image unavailable
+          </div>
         ) : fallback ? (
           <div className="absolute inset-0">{fallback}</div>
         ) : null}

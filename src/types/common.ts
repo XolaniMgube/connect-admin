@@ -1,4 +1,4 @@
-/** Fields every locally stored record carries. */
+/** Fields every content record carries. */
 export interface BaseRecord {
   id: string;
   created_at: string;
